@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spreading Agent</title>
+<style>
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --ink:#18212b; --muted:#5d6b7a; --rule:#d9dfe6;
+  --cite:#2d4a7a; --cite-bg:#e6edf8; --ok:#0f6b5c; --ok-bg:#e1f3ef;
+  --bad:#a8271c; --bad-bg:#fbe9e7; --warn:#8a5a00; --warn-bg:#fdf1d8;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#10151b;--surface:#18202a;--ink:#e6ebf1;--muted:#93a1b0;--rule:#2b3643;
+    --cite:#9db8e8;--cite-bg:#22324b;--ok:#6fd3bf;--ok-bg:#12332e;
+    --bad:#ff9d93;--bad-bg:#3a1c19;--warn:#f1c36b;--warn-bg:#35290f;}
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--sans)}
+header{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--rule);background:var(--surface)}
+header h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+header .sub{color:var(--muted);font-size:13px}
+header .spacer{flex:1}
+button,.btn{font:inherit;border:1px solid var(--rule);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:6px;cursor:pointer}
+button:hover{border-color:var(--cite)}
+button:focus-visible,a:focus-visible,.pg:focus-visible,summary:focus-visible{outline:2px solid var(--cite);outline-offset:2px}
+button.primary{background:var(--cite);border-color:var(--cite);color:#fff}
+@media (prefers-color-scheme:dark){button.primary{color:#10151b}}
+main{display:grid;grid-template-columns:minmax(380px,1.05fr) minmax(320px,1fr);height:calc(100% - 55px)}
+@media (max-width:900px){main{grid-template-columns:1fr;height:auto}}
+.left{overflow:auto;padding:20px}
+.right{border-left:1px solid var(--rule);background:var(--surface);display:flex;flex-direction:column;min-height:420px}
+.right .bar{padding:10px 16px;border-bottom:1px solid var(--rule);color:var(--muted);font-size:13px;display:flex;gap:10px;align-items:center}
+.right iframe{flex:1;border:0;width:100%;background:#888}
+.drop{border:2px dashed var(--rule);border-radius:10px;padding:46px 20px;text-align:center;background:var(--surface);cursor:pointer}
+.drop.over{border-color:var(--cite);background:var(--cite-bg)}
+.drop strong{display:block;font-size:17px;margin-bottom:4px}
+.drop span{color:var(--muted)}
+.banner{border-radius:8px;padding:12px 14px;margin-bottom:18px;border:1px solid}
+.banner.ok{background:var(--ok-bg);border-color:var(--ok);color:var(--ok)}
+.banner.bad{background:var(--warn-bg);border-color:var(--warn);color:var(--warn)}
+.banner b{display:block;font-size:15px}
+.banner ul{margin:6px 0 0 18px;padding:0}
+.meta{color:var(--muted);font-size:13px;margin-bottom:16px}
+h2{font-size:14px;margin:26px 0 8px;font-weight:650}
+table{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;font-size:13px;color:var(--muted);background:var(--bg)}
+tr:last-child td{border-bottom:0}
+td.num{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:10px;margin:1px 3px 1px 0}
+.tag.verified,.tag.pass{background:var(--ok-bg);color:var(--ok)}
+.tag.ungrounded,.tag.fail{background:var(--bad-bg);color:var(--bad)}
+.tag.missing,.tag.skipped{background:var(--bg);color:var(--muted)}
+.tag.flag{background:var(--warn-bg);color:var(--warn)}
+.pg{font-family:var(--mono);font-size:12px;border:1px solid var(--cite);color:var(--cite);background:var(--cite-bg);border-radius:4px;padding:1px 6px;cursor:pointer}
+.ev{display:block;color:var(--muted);font-size:12px;font-family:var(--mono);margin-top:2px;word-break:break-word}
+.group td{background:var(--bg);font-weight:600;font-size:13px}
+details{margin-top:18px} summary{cursor:pointer;color:var(--muted)}
+pre{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:10px;overflow:auto;font-size:12px}
+.metrics{display:flex;flex-wrap:wrap;gap:8px}
+.metric{background:var(--surface);border:1px solid var(--rule);border-radius:8px;padding:8px 12px;min-width:120px}
+.metric small{color:var(--muted);display:block}
+.metric b{font-family:var(--mono);font-size:17px}
+.spin{display:none;text-align:center;padding:50px;color:var(--muted)}
+.err{color:var(--bad);margin-top:12px}
+@media (prefers-reduced-motion:no-preference){.loader{animation:r 1s linear infinite}}
+@keyframes r{to{transform:rotate(360deg)}}
+.loader{width:22px;height:22px;border:3px solid var(--rule);border-top-color:var(--cite);border-radius:50%;display:inline-block;margin-bottom:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Spreading Agent</h1><span class="sub">Har number ke saath page citation, har total math-checked</span>
+  <span class="spacer"></span>
+  <button id="again" hidden>Naya PDF</button>
+  <a id="dl" class="btn" hidden download="result.json">JSON download</a>
+</header>
+<main>
+  <section class="left" id="left">
+    <label class="drop" id="drop" tabindex="0">
+      <strong>Financial statement PDF yahan chhodein</strong>
+      <span>ya click karke chunein (max 25 MB)</span>
+      <input id="file" type="file" accept="application/pdf" hidden>
+    </label>
+    <div class="spin" id="spin"><div class="loader"></div><div>PDF parse ho rahi hai, values verify ho rahi hain…</div></div>
+    <div class="err" id="err" role="alert"></div>
+    <div id="out"></div>
+  </section>
+  <section class="right">
+    <div class="bar" id="bar">Source PDF yahan dikhegi. Kisi bhi page chip par click karein.</div>
+    <div id="viewer" style="flex:1;display:flex"></div>
+  </section>
+</main>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = v => v == null ? "—" : v.toLocaleString("en-US", {maximumFractionDigits: 2});
+let docId = null;
+
+function showPage(p){
+  if(!docId) return;
+  $("#viewer").innerHTML = `<iframe title="Source PDF" src="/api/documents/${docId}/file#page=${p}"></iframe>`;
+  $("#bar").innerHTML = `Source PDF, page ${p} &nbsp; <a href="/api/documents/${docId}/file#page=${p}" target="_blank" rel="noopener">naye tab me kholein</a>`;
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-page]"); if(b) showPage(b.dataset.page); });
+
+const drop = $("#drop"), input = $("#file");
+drop.addEventListener("click", () => input.click());
+drop.addEventListener("keydown", e => { if(e.key==="Enter"||e.key===" "){e.preventDefault();input.click();} });
+["dragover","dragenter"].forEach(n => drop.addEventListener(n, e => {e.preventDefault();drop.classList.add("over");}));
+["dragleave","drop"].forEach(n => drop.addEventListener(n, e => {e.preventDefault();drop.classList.remove("over");}));
+drop.addEventListener("drop", e => { if(e.dataTransfer.files[0]) upload(e.dataTransfer.files[0]); });
+input.addEventListener("change", () => input.files[0] && upload(input.files[0]));
+$("#again").addEventListener("click", () => location.reload());
+
+async function upload(file){
+  $("#err").textContent = ""; drop.style.display = "none"; $("#spin").style.display = "block";
+  const fd = new FormData(); fd.append("file", file); fd.append("doc_type", "financial_statement");
+  try{
+    const res = await fetch("/api/extract", {method:"POST", body: fd});
+    const body = await res.json();
+    if(!res.ok) throw new Error(body.detail || res.statusText);
+    render(body);
+  }catch(e){
+    $("#err").textContent = e.message; drop.style.display = ""; 
+  }finally{ $("#spin").style.display = "none"; }
+}
+
+function render(r){
+  docId = r.document_id;
+  const dl = $("#dl"); dl.hidden = false;
+  dl.href = URL.createObjectURL(new Blob([JSON.stringify(r,null,2)],{type:"application/json"}));
+  $("#again").hidden = false;
+
+  const ver = Object.values(r.data).filter(v => v.status==="verified").length;
+  const total = Object.keys(r.data).length;
+  const failed = r.rules.filter(x => x.status==="fail").length;
+  let html = r.needs_review
+    ? `<div class="banner bad"><b>Review zaroori hai</b><ul>${r.review_reasons.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`
+    : `<div class="banner ok"><b>Jo fields mile woh sab verified hain, aur sab math checks pass</b>${ver<total?`<div>${total-ver} optional field(s) document me nahi mile.</div>`:""}</div>`;
+  html += `<div class="meta">${esc(r.filename)} · ${r.page_count} pages · units: ${esc(r.unit_scale)} · ${ver}/${total} fields verified · ${r.rules.length - failed - r.rules.filter(x=>x.status==="skipped").length} checks passed, ${failed} failed · ${r.elapsed_ms} ms</div>`;
+
+  html += `<h2>Extracted fields</h2><table><tr><th>Field</th><th style="text-align:right">Value</th><th>Source</th></tr>`;
+  let group = "";
+  for(const [k, v] of Object.entries(r.data)){
+    const m = r.field_meta[k];
+    if(m.group !== group){ group = m.group; html += `<tr class="group"><td colspan="3">${esc(group)}</td></tr>`; }
+    const flags = v.flags.map(f=>`<span class="tag flag">${esc(f)}</span>`).join("");
+    const cite = v.page ? `<button class="pg" data-page="${v.page}" title="PDF me page ${v.page} kholein">p.${v.page}</button>` : "";
+    html += `<tr><td>${esc(m.label)}</td><td class="num">${fmt(v.value)}</td>
+      <td>${cite} <span class="tag ${v.status}">${v.status}</span>${v.source?`<span class="tag missing">${v.source}</span>`:""}${flags}
+      ${v.evidence?`<span class="ev">${esc(v.evidence)}</span>`:""}</td></tr>`;
+  }
+  html += `</table><h2>Math & logic checks</h2><table><tr><th>Rule</th><th style="text-align:right">Reported</th><th style="text-align:right">Computed</th><th>Result</th></tr>`;
+  for(const x of r.rules){
+    html += `<tr><td>${esc(x.description)}${x.status==="skipped"?`<span class="ev">${esc(x.detail)}</span>`:""}</td>
+      <td class="num">${fmt(x.actual)}</td><td class="num">${fmt(x.expected)}</td>
+      <td><span class="tag ${x.status}">${x.status}</span>${x.status==="fail"?`<span class="ev">${esc(x.detail)}</span>`:""}</td></tr>`;
+  }
+  html += `</table><h2>Derived metrics (Python se computed)</h2><div class="metrics">` +
+    Object.entries(r.derived_metrics).map(([k,v])=>`<div class="metric"><small>${esc(k.replace(/_/g," "))}</small><b>${v==null?"—":v}</b></div>`).join("") + `</div>`;
+  if(r.tables.length) html += `<details><summary>${r.tables.length} table(s) detected by the PDF parser</summary><pre>${esc(JSON.stringify(r.tables,null,1))}</pre></details>`;
+  html += `<details><summary>Audit log (pipeline ne kya kiya)</summary><pre>${esc(r.audit_log.join("\n"))}</pre></details>`;
+  $("#out").innerHTML = html;
+  const first = Object.values(r.data).find(v => v.page);
+  showPage(first ? first.page : 1);
+}
+</script>
+</body>
+</html>

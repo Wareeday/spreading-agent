@@ -1,0 +1,33 @@
+# Sab kuch open-source aur local: FastAPI + LangGraph, Ollama (LLM), Tesseract (OCR). Koi API key nahi.
+services:
+  api:
+    build: .
+    ports: ["8000:8000"]
+    environment:
+      EXTRACTOR_MODE: ${EXTRACTOR_MODE:-auto}      # rules | llm | auto
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b-instruct}
+      DATA_DIR: /data
+    volumes: [api_data:/data]
+
+  ollama:                       # sirf rules-mode chahiye to: docker compose up api
+    image: ollama/ollama:latest
+    volumes: [ollama_models:/root/.ollama]
+    # NVIDIA GPU ho to neeche wali lines uncomment karein:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{driver: nvidia, count: all, capabilities: [gpu]}]
+
+  ollama-pull:                  # model ek baar download karke exit ho jata hai
+    image: ollama/ollama:latest
+    depends_on: [ollama]
+    restart: "no"
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      MODEL: ${OLLAMA_MODEL:-qwen2.5:3b-instruct}
+    entrypoint: ["/bin/sh", "-c", "until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull $$MODEL"]
+
+volumes:
+  api_data:
+  ollama_models:
