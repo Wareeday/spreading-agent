@@ -27,9 +27,9 @@ def parse_number(tok: str) -> Decimal | None:
     if t in DASHES:
         return Decimal(0)
     neg = False
-    if t.startswith("(") or t.endswith(")"):
+    if t.startswith("(") and t.endswith(")"):
         neg = True
-        t = t.strip("()").strip()
+        t = t[1:-1].strip()
     t = t.strip(CURRENCY).strip()
     if t.startswith("-"):
         neg = True
